@@ -61,6 +61,10 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+            'dump' => [
+                // Gunakan garis miring (/) atau garis miring terbalik ganda (\\) di Windows
+                'dump_binary_path' => 'C:/xampp/mysql/bin/', 
+            ],
         ],
 
         'pgsql' => [
