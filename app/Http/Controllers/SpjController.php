@@ -26,6 +26,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Yajra\DataTables\Facades\DataTables;
+use App\Models\AuditLog;
 
 /**
  * SPJ. Melihat: semua peran (PPTK hanya sub kegiatannya). Membuat dan mengubah: bendahara dan PPTK.
@@ -157,6 +158,14 @@ class SpjController extends Controller
 
     public function update(Request $request, Spj $spj): RedirectResponse
     {
+        $dataLama = $spj->toArray(); // Ambil data lama
+        // ... proses update ...
+        
+        AuditLog::catat('update_spj', "Mengubah SPJ: {$spj->uraian}", [
+            'sebelum' => $dataLama,
+            'sesudah' => $spj->toArray()
+        ]);
+
         $this->pastikanBolehKelola($request->user(), $spj);
         [$data, $items] = $this->validasi($request, $spj);
 
@@ -191,6 +200,8 @@ class SpjController extends Controller
         } catch (SpjException $e) {
             return redirect()->route('spj.show', $spj)->withErrors(['spj' => $e->getMessage()]);
         }
+
+        AuditLog::catat('delete_spj', "Menghapus Draft SPJ: {$spj->uraian}", ['spj_id' => $spj->id]);
 
         return redirect()->route('spj.index')->with('sukses', 'Draft SPJ dihapus.');
     }

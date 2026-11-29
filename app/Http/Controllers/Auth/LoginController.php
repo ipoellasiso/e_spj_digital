@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use App\Models\AuditLog; // Pastikan model ini sudah dibuat
 
 class LoginController extends Controller
 {
@@ -38,6 +39,27 @@ class LoginController extends Controller
         );
 
         if (! $berhasil) {
+            // ==========================================
+            // 1. CATAT LOGIN GAGAL
+            // ==========================================
+            AuditLog::catat('login_failed', "Percobaan login gagal menggunakan identitas: {$login}");
+
+            // ==========================================
+            // 2. DETEKSI BRUTE FORCE (Percobaan Gagal Berulang)
+            // ==========================================
+            $ip = $request->ip();
+            $gagalTerakhir = AuditLog::where('aksi', 'login_failed')
+                ->where('ip_address', $ip)
+                ->where('created_at', '>=', now()->subMinutes(5)) // Cek dalam 5 menit terakhir
+                ->count();
+
+            // Jika gagal 5 kali dalam 5 menit dari IP yang sama, tandai sebagai mencurigakan
+            if ($gagalTerakhir >= 5) {
+                // Opsional: Kirim email/telegram ke Superadmin di sini
+                // Untuk saat ini, kita catat log khusus dengan tingkat bahaya tinggi
+                AuditLog::catat('security_alert', "Terdeteksi 5+ percobaan login gagal dari IP {$ip}. Indikasi Brute Force.");
+            }
+
             throw ValidationException::withMessages([
                 'login' => 'Email atau NIP dan kata sandi tidak cocok, atau akun tidak aktif.',
             ]);
@@ -45,11 +67,21 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
+        // ==========================================
+        // 3. CATAT LOGIN SUKSES
+        // ==========================================
+        AuditLog::catat('login_success', "Berhasil masuk ke sistem");
+
         return redirect()->intended(route('dashboard'));
     }
 
     public function keluar(Request $request): RedirectResponse
     {
+        // ==========================================
+        // 4. CATAT LOGOUT
+        // ==========================================
+        AuditLog::catat('logout', "Keluar dari sistem");
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

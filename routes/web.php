@@ -18,6 +18,7 @@ use App\Http\Controllers\SpjAntrianController;
 use App\Http\Controllers\SpjDokumenController;
 use App\Http\Controllers\SpjPenerimaController;
 use App\Http\Controllers\SpjProsesController;
+use App\Http\Controllers\SuperadminAuditLogController;
 use App\Http\Controllers\SuperadminPaketController;
 use App\Http\Controllers\SuperadminPendapatanController;
 use App\Http\Middleware\PeranDiizinkan;
@@ -194,5 +195,10 @@ Route::middleware(['auth', CekLangganan::class])->group(function () {
             Route::get('/detail', [\App\Http\Controllers\SpjRekapController::class, 'detail'])->name('detail');
             Route::get('/ekspor', [\App\Http\Controllers\SpjRekapController::class, 'ekspor'])->name('ekspor');
         });
+
+    Route::middleware(PeranDiizinkan::class . ':superadmin')->prefix('superadmin')->name('superadmin.')->group(function () {
+        Route::get('/audit-log', [SuperadminAuditLogController::class, 'index'])->name('audit-log.index');
+        Route::get('/audit-log/data', [SuperadminAuditLogController::class, 'data'])->name('audit-log.data');
+    });
 
 }); // <-- INI PENUTUP GRUP UTAMA
