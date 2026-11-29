@@ -38,7 +38,7 @@ class SuperadminPaketController extends Controller
         return back()->with('sukses', 'Paket berhasil ditambahkan.');
     }
 
-        public function buatTagihan(Request $request)
+    public function buatTagihan(Request $request)
     {
         $request->validate([
             'opd_id' => 'required|exists:opd,id',
@@ -47,6 +47,10 @@ class SuperadminPaketController extends Controller
         ]);
 
         $paket = Paket::findOrFail($request->paket_id);
+
+        if ($request->durasi === 'tahunan' && ! $paket->harga_tahunan) {
+            return back()->with('error', 'Paket ini tidak memiliki harga tahunan.');
+        }
         
         // Tentukan total bayar dan masa aktif
         $totalBayar = $request->durasi === 'tahunan' ? $paket->harga_tahunan : $paket->harga_bulanan;
@@ -64,4 +68,27 @@ class SuperadminPaketController extends Controller
 
         return back()->with('sukses', 'Tagihan berhasil dibuat untuk OPD tersebut.');
     }
+
+    public function update(Request $request, Paket $paket)
+    {
+        $request->validate([
+            'nama'          => 'required|string|max:100',
+            'harga_bulanan' => 'required|numeric|min:0',
+            'harga_tahunan' => 'nullable|numeric|min:0',
+            'fitur'         => 'required|string',
+        ]);
+
+        $fiturArray = array_values(array_filter(array_map('trim', explode(',', $request->fitur))));
+
+        $paket->update([
+            'nama'          => $request->nama,
+            'harga_bulanan' => $request->harga_bulanan,
+            'harga_tahunan' => $request->filled('harga_tahunan') ? $request->harga_tahunan : null,
+            'fitur'         => $fiturArray,
+            'is_populer'    => $request->has('is_populer'),
+        ]);
+
+        return back()->with('sukses', 'Paket "' . $paket->nama . '" berhasil diperbarui.');
+    }
+
 }

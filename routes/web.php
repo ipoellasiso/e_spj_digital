@@ -186,6 +186,7 @@ Route::middleware(['auth', CekLangganan::class])->group(function () {
         Route::post('/paket/buat-tagihan', [SuperadminPaketController::class, 'buatTagihan'])->name('paket.buat-tagihan');
         Route::post('/paket', [SuperadminPaketController::class, 'store'])->name('paket.store');
         Route::get('/pendapatan', [SuperadminPendapatanController::class, 'index'])->name('pendapatan.index');
+        Route::put('/paket/{paket}', [SuperadminPaketController::class, 'update'])->name('paket.update');
     });
 
     // Rekap SPJ
