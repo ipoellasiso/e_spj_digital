@@ -24,6 +24,8 @@
     table.barang { width: 100%; margin: 10px 0 20px 0; }
     table.barang th, table.barang td { border: 1px solid #000; padding: 8px 8px; vertical-align: top; line-height: 1.4; }
     table.barang th { text-align: center; }
+    table.barang thead { display: table-header-group; }   /* <-- tambahan */
+    table.barang tr { page-break-inside: avoid; }          /* <-- tambahan */
     .kanan { text-align: right; }
     .tengah { text-align: center; }
 

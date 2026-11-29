@@ -53,7 +53,7 @@ class LaporanService
                 'tanggal' => $s->tanggal->format('d/m/Y'),
                 'nomor' => $s->nomor ?? '-',
                 'uraian' => $s->uraian,
-                'rekening' => $rek ? $rek->kode . ' ' . $rek->nama : '-',
+                'rekening' => $s->kategori === 'gaji' ? 'Belanja Gaji (beberapa rekening)' : ($rek ? $rek->kode . ' ' . $rek->nama : '-'),
                 'sumber_dana' => $s->sumberDana?->kode ?? '-',
                 'jumlah_sen' => Uang::sen($s->total),
             ];
@@ -92,11 +92,14 @@ class LaporanService
             ]);
 
         $proses = "'" . implode("','", self::STATUS_PROSES) . "'";
-        $realisasi = DB::table('spj')
-            ->where('opd_id', $opd->id)->where('tahun', $tahun)->whereDate('tanggal', '<=', $sampai->toDateString())
-            ->groupBy('anggaran_rekening_id')
-            ->selectRaw("anggaran_rekening_id, SUM(CASE WHEN status = 'final' THEN total ELSE 0 END) AS jml_final, SUM(CASE WHEN status IN ({$proses}) THEN total ELSE 0 END) AS jml_proses")
-            ->get()->keyBy('anggaran_rekening_id');
+        $realisasi = DB::table('spj_item as si')
+                        ->join('spj as s', 's.id', '=', 'si.spj_id')
+                        ->where('s.opd_id', $opd->id)->where('s.tahun', $tahun)->whereDate('s.tanggal', '<=', $sampai->toDateString())
+                        ->groupBy('ar_id')
+                        ->selectRaw("COALESCE(si.anggaran_rekening_id, s.anggaran_rekening_id) AS ar_id,
+                            SUM(CASE WHEN s.status = 'final' THEN si.jumlah ELSE 0 END) AS jml_final,
+                            SUM(CASE WHEN s.status IN ({$proses}) THEN si.jumlah ELSE 0 END) AS jml_proses")
+                        ->get()->keyBy('ar_id');
 
         $nilaiRekening = [];
         foreach ($rekening as $r) {
@@ -223,18 +226,19 @@ class LaporanService
 
         // 3. Ambil Data Realisasi SPJ yang dikelompokkan berdasarkan Rekening dan Sumber Dana
         $proses = "'" . implode("','", self::STATUS_PROSES) . "'";
-        $realisasiRaw = DB::table('spj')
-            ->where('opd_id', $opd->id)->where('tahun', $tahun)->whereDate('tanggal', '<=', $sampai->toDateString())
-            ->groupBy('anggaran_rekening_id', 'sumber_dana_id')
-            ->selectRaw("anggaran_rekening_id, sumber_dana_id, 
-                SUM(CASE WHEN status = 'final' THEN total ELSE 0 END) AS jml_final, 
-                SUM(CASE WHEN status IN ({$proses}) THEN total ELSE 0 END) AS jml_proses")
-            ->get();
+        $realisasiRaw = DB::table('spj_item as si')
+                            ->join('spj as s', 's.id', '=', 'si.spj_id')
+                            ->where('s.opd_id', $opd->id)->where('s.tahun', $tahun)->whereDate('s.tanggal', '<=', $sampai->toDateString())
+                            ->groupBy('ar_id', 's.sumber_dana_id')
+                            ->selectRaw("COALESCE(si.anggaran_rekening_id, s.anggaran_rekening_id) AS ar_id, s.sumber_dana_id AS sd_id,
+                                SUM(CASE WHEN s.status = 'final' THEN si.jumlah ELSE 0 END) AS jml_final,
+                                SUM(CASE WHEN s.status IN ({$proses}) THEN si.jumlah ELSE 0 END) AS jml_proses")
+                            ->get();
 
         // Petakan realisasi: [ar_id][sd_id] = [final, proses]
         $realisasiMap = [];
         foreach ($realisasiRaw as $row) {
-            $realisasiMap[$row->anggaran_rekening_id][$row->sumber_dana_id] = [
+            $realisasiMap[$row->ar_id][$row->sd_id] = [
                 Uang::sen($row->jml_final),
                 Uang::sen($row->jml_proses)
             ];

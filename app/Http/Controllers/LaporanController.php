@@ -57,6 +57,8 @@ class LaporanController extends Controller
             ->addColumn('sumber_dana', fn (Spj $s) => $s->sumberDana?->kode)
             ->editColumn('total', fn (Spj $s) => Uang::rupiah(Uang::sen($s->total)))
             ->addColumn('aksi', fn (Spj $s) => '<a href="' . e(route('spj.show', $s)) . '" class="btn btn-sm btn-outline-daun">Buka</a>')
+            // ->addColumn('rekening', fn (Spj $s) => $s->kategori === 'gaji' ? 'Gaji (banyak rekening)' : $s->anggaranRekening?->rekening?->kode)
+            ->addColumn('rekening', fn (Spj $s) => $s->kategori === 'gaji' ? 'Belanja Gaji (beberapa rekening)' : $s->anggaranRekening?->rekening?->kode)
             ->rawColumns(['aksi'])
             ->toJson();
     }
