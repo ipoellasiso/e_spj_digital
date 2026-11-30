@@ -3,423 +3,514 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Review Realisasi Anggaran - e-SPJ</title>
+    <title>e-SPJ - Aplikasi SPJ Digital untuk OPD</title>
+    <meta name="description" content="e-SPJ: aplikasi SPJ digital untuk OPD. Import DPA, kontrol sisa pagu, cetak dokumen otomatis, dan verifikasi berjenjang.">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
     <style>
-        /* =========================================
-           CORE & VARIABLES
-           ========================================= */
-        :root {
-            --hijau-900: #022c22;
-            --hijau-800: #064e3b;
-            --hijau-600: #059669;
-            --hijau-500: #10b981;
-            --kuning-400: #facc15;
-            --bg-light: #f8fafc;
+        :root { 
+            --h9:#022c22; --h8:#064e3b; --h6:#059669; --h5:#10b981; --k4:#facc15; 
+            --mute:#94a3b8; 
+            --line:rgba(255,255,255,.1); 
+            --bg-dark: #020617; 
+            --card-dark: rgba(15, 23, 42, .7); 
+        }
+        html { scroll-behavior:smooth; }
+        body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg-dark); color:#f8fafc; overflow-x:hidden; }
+        
+        /* === LATAR BELAKANG ANIMASI JARINGAN (NETWORK) === */
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 50%, #0f172a 0%, var(--bg-dark) 100%);
         }
 
-        body { 
-            font-family: 'Plus Jakarta Sans', sans-serif; 
-            background-color: var(--bg-light); 
-            color: #1e293b; 
-            overflow-x: hidden;
-        }
-
-        /* Efek Mesh Gradient di Background */
-        .bg-mesh {
+        /* Glow gradient di belakang canvas untuk pencahayaan */
+        .bg-glow {
             position: fixed; inset: 0; z-index: -1; pointer-events: none;
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
-                radial-gradient(at 100% 0%, rgba(250, 204, 21, 0.1) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%),
-                radial-gradient(at 0% 100%, rgba(59, 130, 246, 0.05) 0px, transparent 50%);
+            background: 
+                radial-gradient(circle at 15% 30%, rgba(16,185,129,.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 70%, rgba(250,204,21,.05) 0%, transparent 40%);
         }
 
-        /* =========================================
-           ANIMASI KEYFRAMES
-           ========================================= */
-        @keyframes slideUpFade {
-            0% { opacity: 0; transform: translateY(30px); }
-            100% { opacity: 1; transform: translateY(0); }
+        @keyframes rise { from{opacity:0; transform:translateY(28px)} to{opacity:1; transform:none} }
+        @keyframes shimmer { 0%{background-position:-200% center} 100%{background-position:200% center} }
+        @keyframes float { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-10px) scale(1.05)} }
+        @keyframes bar { from{width:0} to{width:100%} }
+        
+        .rise { animation:rise .8s cubic-bezier(.16,1,.3,1) both; }
+        .d1{animation-delay:.1s} .d2{animation-delay:.2s} .d3{animation-delay:.3s} .d4{animation-delay:.4s}
+        .reveal { opacity:0; transform:translateY(28px); transition:.8s cubic-bezier(.16,1,.3,1); }
+        .reveal.in { opacity:1; transform:none; }
+
+        .grad { background:linear-gradient(90deg,var(--h5),var(--k4),var(--h5)); background-size:200% auto;
+            -webkit-background-clip:text; -webkit-text-fill-color:transparent; animation:shimmer 4s linear infinite; }
+
+        /* Navbar */
+        .nav-c { background:rgba(2,6,23,.5); backdrop-filter:blur(16px); border-bottom:1px solid rgba(255,255,255,.05);
+            padding:14px 32px; position:sticky; top:0; z-index:1000; transition:.3s; }
+        .logo { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; font-size:22px; color:#fff;
+            background:linear-gradient(135deg,var(--h5),var(--h8)); box-shadow:0 4px 12px rgba(16,185,129,.3); animation:float 4s ease-in-out infinite; }
+        
+        /* Tombol */
+        .btn-main { background:linear-gradient(135deg,var(--h8),var(--h9)); color:#fff; font-weight:700; border:0; border-radius:12px;
+            padding:12px 26px; text-decoration:none; display:inline-flex; align-items:center; gap:8px; transition:.3s cubic-bezier(.175,.885,.32,1.275);
+            box-shadow:0 4px 15px rgba(6,78,59,.3); border: 1px solid rgba(255,255,255,.1); }
+        .btn-main:hover { background:linear-gradient(135deg,var(--h6),var(--h8)); color:#fff; transform:translateY(-3px) scale(1.02); box-shadow:0 10px 25px rgba(16,185,129,.4); }
+        .btn-ghost { border:1px solid rgba(255,255,255,.2); color:#f8fafc; font-weight:700; border-radius:12px; padding:10px 24px; text-decoration:none;
+            display:inline-flex; align-items:center; gap:8px; transition:.3s; background:rgba(255,255,255,.05); backdrop-filter: blur(4px); }
+        .btn-ghost:hover { background:var(--h6); color:#fff; border-color:var(--h6); transform:translateY(-3px); }
+
+        /* Hero */
+        .hero { text-align:center; padding:50px 20px 10px; }
+        .hero h4 { font-weight:800; font-size:clamp(1.8rem,4vw,2.8rem); letter-spacing:-1px; line-height:1.15; margin-bottom:0; color:#fff; }
+
+        /* Slider */
+        .stage { max-width:1320px; margin:20px auto 0; padding:0 20px; }
+        .frame { position:relative; display:flex; flex-direction:column;
+            height:clamp(420px, 72vh, 680px);
+            border-radius:22px; overflow:hidden;
+            box-shadow:0 30px 70px -25px rgba(0,0,0,.8);
+            background:radial-gradient(circle at 50% 0%, #064e3b 0%, #022c22 70%); border: 1px solid rgba(255,255,255,.05); }
+        .frame:fullscreen,
+        .frame:-webkit-full-screen { height:100vh; border-radius:0; }
+
+        .viewport { position:relative; flex:1; min-height:0; }
+        .slide { position:absolute; inset:22px 72px 0; opacity:0; transform:scale(1.03); transition:opacity .9s ease, transform 1.4s ease; }
+        .slide.on { opacity:1; transform:scale(1); z-index:1; }
+        .slide img { width:100%; height:100%; object-fit:contain; object-position:top center; display:block;
+            background:#0f172a; border-radius:12px 12px 0 0; box-shadow:0 20px 50px -18px rgba(0,0,0,.6); }
+
+        .arrow { position:absolute; top:50%; transform:translateY(-50%); z-index:3; width:46px; height:46px; border-radius:50%; border:0;
+            background:rgba(255,255,255,.1); color:#fff; font-size:18px; display:grid; place-items:center; cursor:pointer;
+            backdrop-filter:blur(4px); border: 1px solid rgba(255,255,255,.2); transition:.3s; }
+        .arrow:hover { background:var(--k4); color:#422006; transform:translateY(-50%) scale(1.1); }
+        .arrow.l { left:12px; } .arrow.r { right:12px; }
+
+        .cap { position:relative; z-index:2; display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap;
+            padding:16px 72px 20px; color:#fff; background:rgba(2,6,23,.8); backdrop-filter:blur(10px); border-top:1px solid rgba(255,255,255,.05); }
+        .cap h3 { font-weight:800; font-size:1.15rem; margin:0 0 3px; }
+        .cap p { margin:0; font-size:13.5px; opacity:.7; max-width:720px; }
+        .cap-r { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+        .cnt { font-weight:800; font-size:13px; opacity:.6; letter-spacing:1px; }
+        .dots { display:flex; flex-wrap:wrap; gap:7px; justify-content:flex-end; max-width:340px; }
+        .dot { width:9px; height:9px; border-radius:99px; border:0; background:rgba(255,255,255,.2); transition:.35s; cursor:pointer; padding:0; }
+        .dot.on { width:30px; background:var(--k4); }
+        .fsbtn { width:40px; height:40px; border-radius:10px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.1);
+            color:#fff; display:grid; place-items:center; cursor:pointer; transition:.25s; }
+        .fsbtn:hover { background:#fff; color:var(--h8); }
+        .progress-s { position:absolute; left:0; bottom:0; height:4px; z-index:4; background:linear-gradient(90deg,var(--h5),var(--k4)); width:0; }
+        .progress-s.run { animation:bar var(--dur,5s) linear forwards; }
+
+        @media (max-width:992px) {
+            .stage { padding:0 14px; }
+            .slide { inset:16px 60px 0; }
+            .cap { padding:14px 60px 18px; }
         }
-        @keyframes fadeIn {
-            0% { opacity: 0; }
-            100% { opacity: 1; }
-        }
-        @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-8px); }
-        }
-        @keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.2); }
-            50% { box-shadow: 0 0 30px rgba(16, 185, 129, 0.5); }
-        }
-        @keyframes shimmerText {
-            0% { background-position: -200% center; }
-            100% { background-position: 200% center; }
-        }
-        @keyframes spinSlow {
-            100% { transform: rotate(360deg); }
+        @media (max-width:768px) {
+            .frame { height:auto; }
+            .viewport { height:58vw; min-height:220px; flex:none; }
+            .slide { inset:10px 10px 0; }
+            .arrow { width:36px; height:36px; }
+            .arrow.l { left:6px; } .arrow.r { right:6px; }
+            .cap { padding:14px 14px 18px; }
+            .dots { justify-content:flex-start; }
         }
 
-        /* Utility Classes untuk Animasi */
-        .anim-up { animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
-        .d-1 { animation-delay: 0.1s; }
-        .d-2 { animation-delay: 0.2s; }
-        .d-3 { animation-delay: 0.3s; }
-        .d-4 { animation-delay: 0.4s; }
+        /* Section */
+        .sec { padding:70px 20px 10px; }
+        .sec-h { text-align:center; margin-bottom:38px; }
+        .sec-h span { font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--h5); }
+        .sec-h h2 { font-weight:800; font-size:clamp(1.7rem,3.5vw,2.4rem); letter-spacing:-1px; margin:8px 0; color:#fff; }
+        .sec-h p { color:var(--mute); max-width:640px; margin:0 auto; }
 
-        /* =========================================
-           NAVBAR
-           ========================================= */
-        .navbar-custom { 
-            background: rgba(255, 255, 255, 0.7); 
-            backdrop-filter: blur(16px); 
-            -webkit-backdrop-filter: blur(16px);
-            border-bottom: 1px solid rgba(255,255,255,0.5); 
-            padding: 16px 32px; 
-            position: sticky; top: 0; z-index: 1000;
-            transition: all 0.3s ease;
-        }
-        .brand-logo { 
-            width: 44px; height: 44px; background: linear-gradient(135deg, var(--hijau-500), var(--hijau-800)); 
-            color: white; border-radius: 14px; display: grid; place-items: center; font-size: 22px;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
-            animation: float 4s ease-in-out infinite;
-        }
-        
-        /* =========================================
-           HERO SECTION (Judul & Teks Berkilau)
-           ========================================= */
-        .hero-section { padding: 80px 24px 50px; text-align: center; }
-        .hero-badge {
-            display: inline-block; padding: 6px 16px; border-radius: 99px;
-            background: rgba(16, 185, 129, 0.1); color: var(--hijau-800);
-            font-size: 13px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 20px;
-            border: 1px solid rgba(16, 185, 129, 0.2);
-            animation: slideUpFade 0.6s ease both;
-        }
-        .hero-title { 
-            font-weight: 800; font-size: 3.2rem; letter-spacing: -1.5px; line-height: 1.1; margin-bottom: 16px;
-        }
-        .text-gradient-animated {
-            background: linear-gradient(90deg, var(--hijau-600), var(--hijau-500), var(--kuning-400), var(--hijau-500), var(--hijau-600));
-            background-size: 200% auto;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: shimmerText 4s linear infinite;
-        }
-        .hero-desc { color: #64748b; max-width: 700px; margin: 0 auto; font-size: 16px; line-height: 1.6; font-weight: 500; }
+        .fcard { background:var(--card-dark); backdrop-filter:blur(14px); border:1px solid var(--line); border-radius:22px; padding:26px; height:100%;
+            transition:.35s cubic-bezier(.175,.885,.32,1.275); }
+        .fcard:hover { transform:translateY(-8px); border-color:rgba(16,185,129,.4); box-shadow:0 24px 40px -16px rgba(0,0,0,.6); }
+        .fic { width:54px; height:54px; border-radius:16px; display:grid; place-items:center; font-size:24px; margin-bottom:16px;
+            background:linear-gradient(135deg,rgba(16,185,129,.2),rgba(5,150,105,.1)); color:var(--h5); border:1px solid rgba(16,185,129,.2); transition:.3s; }
+        .fcard:hover .fic { transform:scale(1.12) rotate(8deg); background:var(--h5); color:#fff; }
+        .fcard h5 { font-weight:800; font-size:1.05rem; color:#fff; }
+        .fcard p { color:var(--mute); font-size:14px; margin:0; line-height:1.6; }
 
-        /* =========================================
-           CARD OPD (Glassmorphism & Hover 3D)
-           ========================================= */
-        .card-opd { 
-            background: rgba(255, 255, 255, 0.85); 
-            backdrop-filter: blur(20px);
-            border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.8); 
-            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0,0,0,0.02); 
-            margin-bottom: 32px; overflow: hidden; 
-            transition: transform 0.4s ease, box-shadow 0.4s ease;
-        }
-        .card-opd:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 30px 60px -15px rgba(16, 185, 129, 0.15);
-        }
-        
-        .card-header-opd { 
-            padding: 28px 36px; 
-            background: linear-gradient(135deg, var(--hijau-900), var(--hijau-800)); 
-            color: white; display: flex; justify-content: space-between; align-items: center; 
-            position: relative; overflow: hidden;
-        }
-        /* Efek kilau melintas di header */
-        .card-header-opd::before {
-            content: ""; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
-            transform: skewX(-25deg); animation: shine 6s infinite;
-        }
-        @keyframes shine { 100% { left: 200%; } }
-        
-        .opd-name { font-weight: 800; font-size: 1.5rem; margin: 0; letter-spacing: -0.5px; position: relative; z-index: 1; }
-        .badge-aktif {
-            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff;
-            padding: 8px 16px; border-radius: 99px; font-weight: 600; font-size: 13px;
-            backdrop-filter: blur(4px); position: relative; z-index: 1;
-            animation: pulseGlow 3s infinite;
-        }
+        /* Dokumen */
+        .docs { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+        .doc { background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:14px; padding:10px 16px; font-weight:700; font-size:13.5px; transition:.25s; color:#e2e8f0; }
+        .doc i { color:var(--h5); margin-right:7px; }
+        .doc:hover { background:var(--h6); color:#fff; border-color:var(--h6); transform:translateY(-3px); }
+        .doc:hover i { color:#fff; }
 
-        /* =========================================
-           SUMMARY GRID (Pagu, Realisasi, Sisa)
-           ========================================= */
-        .summary-grid { 
-            display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; 
-            padding: 32px 36px; border-bottom: 1px solid rgba(0,0,0,0.04); background: rgba(248, 250, 252, 0.5); 
-        }
-        .summary-item { 
-            padding: 24px; background: #fff; border-radius: 20px; 
-            border: 1px solid rgba(0,0,0,0.04); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); 
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            position: relative; overflow: hidden;
-        }
-        .summary-item:hover {
-            transform: translateY(-5px) scale(1.02);
-            border-color: rgba(16, 185, 129, 0.3);
-            box-shadow: 0 15px 30px -10px rgba(16, 185, 129, 0.1);
-        }
-        .summary-label { font-size: 12px; font-weight: 800; text-transform: uppercase; color: #64748b; letter-spacing: 1px; margin-bottom: 8px; }
-        .summary-value { font-size: 1.6rem; font-weight: 800; color: #0f172a; }
-        
-        /* =========================================
-           HIERARKI (TREE) & LEAF
-           ========================================= */
-        .tree-container { padding: 36px; }
-        .tree-item { margin-bottom: 12px; }
-        
-        /* Header Tree (Klik) */
-        .tree-header { 
-            display: flex; align-items: center; justify-content: space-between; 
-            padding: 18px 24px; background: #fff; border: 1px solid #e2e8f0; 
-            border-radius: 16px; cursor: pointer; transition: all 0.3s ease; 
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-        }
-        .tree-header:hover { 
-            background: #f0fdf4; border-color: var(--hijau-500); 
-            transform: translateX(5px); box-shadow: 0 8px 15px -5px rgba(16, 185, 129, 0.1);
-        }
-        .tree-header-left { display: flex; align-items: center; gap: 16px; font-size: 15px; font-weight: 700; color: #1e293b; }
-        .tree-icon { color: var(--hijau-500); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); font-size: 16px; }
-        
-        .tree-item.open > .tree-header .tree-icon { transform: rotate(90deg); }
-        .tree-item.open > .tree-header { border-color: var(--hijau-500); background: #f0fdf4; }
-        
-        /* Konten Tree */
-        .tree-content { 
-            display: none; padding-left: 36px; margin-top: 10px; 
-            border-left: 2px dashed #cbd5e1; margin-left: 32px; 
-        }
-        .tree-item.open > .tree-content { display: block; animation: fadeIn 0.4s ease; }
-        
-        /* Leaf (Rekening Belanja) */
-        .tree-leaf { 
-            display: flex; justify-content: space-between; align-items: center; 
-            padding: 20px 24px; font-size: 14px; background: #fff; 
-            border-radius: 16px; margin-bottom: 12px; border: 1px solid #e2e8f0; 
-            transition: all 0.3s ease; position: relative; overflow: hidden;
-        }
-        /* Garis aksen kiri pada leaf */
-        .tree-leaf::before {
-            content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-            background: var(--hijau-500); opacity: 0; transition: opacity 0.3s;
-        }
-        .tree-leaf:hover {
-            border-color: var(--hijau-500);
-            box-shadow: 0 10px 20px -10px rgba(16, 185, 129, 0.15);
-            transform: translateX(5px);
-        }
-        .tree-leaf:hover::before { opacity: 1; }
+        /* Langkah */
+        .step { text-align:center; padding:0 10px; position:relative; }
+        .step .no { width:62px; height:62px; border-radius:50%; margin:0 auto 14px; display:grid; place-items:center; font-weight:800; font-size:1.4rem; color:#fff;
+            background:linear-gradient(135deg,var(--h5),var(--h8)); box-shadow:0 10px 24px rgba(0,0,0,.5); border:2px solid rgba(255,255,255,.1); }
+        .step h6 { font-weight:800; color:#fff; } .step p { color:var(--mute); font-size:14px; }
 
-        .tree-leaf-left { flex: 1; display: flex; align-items: center; gap: 16px; }
-        .tree-leaf-right { display: flex; gap: 32px; text-align: right; }
-        
-        .leaf-stat { display: flex; flex-direction: column; min-width: 120px; }
-        .leaf-stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 4px; }
-        .leaf-stat-value { font-size: 15px; font-weight: 800; color: #1e293b; }
-        .val-realisasi { color: #d97706; }
-        .val-sisa { color: var(--hijau-600); }
+        /* Harga */
+        .price { position:relative; background:var(--card-dark); border:1px solid var(--line); border-radius:26px; padding:34px 28px; height:100%; transition:.35s; backdrop-filter:blur(14px); }
+        .price:hover { transform:translateY(-8px); box-shadow:0 30px 50px -20px rgba(0,0,0,.6); border-color:rgba(255,255,255,.2); }
+        .price.pop { border:2px solid var(--h5); background:linear-gradient(180deg,rgba(16,185,129,.1),var(--card-dark) 40%); box-shadow:0 30px 60px -25px rgba(16,185,129,.2); }
+        .pop-tag { position:absolute; top:-14px; left:50%; transform:translateX(-50%); background:linear-gradient(135deg,var(--k4),#f59e0b); color:#422006;
+            font-size:12px; font-weight:800; padding:6px 16px; border-radius:99px; box-shadow:0 6px 14px rgba(0,0,0,.4); white-space:nowrap; }
+        .price h4 { font-weight:800; color:#fff; }
+        .amt { font-size:2.3rem; font-weight:800; letter-spacing:-1px; color:#fff; }
+        .amt small { font-size:14px; font-weight:600; color:var(--mute); letter-spacing:0; }
+        .price ul { list-style:none; padding:0; margin:20px 0 26px; }
+        .price li { padding:7px 0; font-size:14.5px; display:flex; gap:10px; align-items:flex-start; color:#cbd5e1; }
+        .price li i { color:var(--h5); margin-top:2px; }
 
-        /* Badge Kode */
-        .kode-badge { 
-            font-size: 12px; font-weight: 800; color: var(--hijau-800); 
-            background: rgba(16, 185, 129, 0.1); padding: 6px 12px; border-radius: 8px; 
-            white-space: nowrap; border: 1px solid rgba(16, 185, 129, 0.2);
-            transition: all 0.3s ease;
-        }
-        .tree-header:hover .kode-badge, .tree-leaf:hover .kode-badge {
-            background: var(--hijau-600); color: #fff; border-color: var(--hijau-600);
-        }
-        
-        /* =========================================
-           TOMBOL LOGIN
-           ========================================= */
-        .btn-login-top { 
-            background: linear-gradient(135deg, var(--hijau-800), var(--hijau-900)); 
-            color: white; font-weight: 700; border-radius: 12px; padding: 12px 28px; 
-            text-decoration: none; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
-            box-shadow: 0 4px 15px rgba(6, 78, 59, 0.3);
-            display: inline-flex; align-items: center; gap: 8px;
-        }
-        .btn-login-top:hover { 
-            background: linear-gradient(135deg, var(--hijau-600), var(--hijau-800)); 
-            color: white; transform: translateY(-3px) scale(1.02); 
-            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4); 
-        }
+        /* CTA */
+        .cta { max-width:1000px; margin:80px auto 0; border-radius:32px; padding:56px 28px; text-align:center; color:#fff; position:relative; overflow:hidden;
+            background:linear-gradient(135deg,var(--h8),var(--h9)); box-shadow:0 40px 80px -30px rgba(0,0,0,.8); border:1px solid rgba(255,255,255,.1); }
+        .cta::before { content:""; position:absolute; width:340px; height:340px; border-radius:50%; right:-80px; top:-120px;
+            background:radial-gradient(circle,rgba(250,204,21,.15),transparent 65%); }
+        .cta > * { position:relative; }
+        .cta h2 { font-weight:800; letter-spacing:-1px; color:#fff; }
+        .cta .btn-w { background:#fff; color:var(--h9); font-weight:800; border-radius:14px; padding:14px 30px; text-decoration:none; display:inline-flex; gap:8px; transition:.3s; }
+        .cta .btn-w:hover { transform:translateY(-3px) scale(1.03); box-shadow:0 14px 30px rgba(0,0,0,.4); color:var(--h9); }
+        footer { text-align:center; color:var(--mute); font-size:13px; padding:40px 20px 30px; }
     </style>
 </head>
 <body>
+<!-- Latar Belakang Animasi Jaringan -->
+<canvas id="bg-canvas"></canvas>
+<div class="bg-glow"></div>
 
-    <div class="bg-mesh"></div>
-
-    {{-- Navbar --}}
-    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
-        <div class="container-fluid">
-            <a class="navbar-brand d-flex align-items-center gap-3" href="{{ route('landing') }}">
-                <div class="brand-logo"><i class="bi bi-receipt-cutoff"></i></div>
-                <span class="fw-bolder fs-3 text-dark" style="letter-spacing: -1px;">e-SPJ <span class="text-gradient-animated">Publik</span></span>
-            </a>
-            
-            {{-- Bungkus tombol dengan d-flex agar rapi --}}
-            <div class="ms-auto d-flex align-items-center gap-2 gap-md-3">
-                <a href="{{ route('register') }}" class="btn btn-outline-success fw-bold d-none d-md-inline-flex" style="border-radius: 10px; padding: 10px 20px; border-width: 2px;">
-                    Daftar OPD Baru
-                </a>
-                <a href="{{ route('login') }}" class="btn-login-top">
-                    <i class="bi bi-box-arrow-in-right"></i> Masuk ke Sistem
-                </a>
-            </div>
+{{-- Navbar --}}
+<nav class="nav-c" id="nav">
+    <div class="container-fluid d-flex align-items-center justify-content-between">
+        <a class="d-flex align-items-center gap-3 text-decoration-none" href="{{ route('landing') }}">
+            <div class="logo"><i class="bi bi-receipt-cutoff"></i></div>
+            <span class="fw-bolder fs-3 text-white" style="letter-spacing:-1px;">e-SPJ <span class="grad">Digital</span></span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <a href="#fitur" class="btn-ghost d-none d-md-inline-flex">Fitur</a>
+            <a href="#harga" class="btn-ghost d-none d-md-inline-flex">Harga</a>
+            <a href="{{ route('login') }}" class="btn-main"><i class="bi bi-box-arrow-in-right"></i> Masuk</a>
         </div>
-    </nav>
+    </div>
+</nav>
 
-    {{-- Hero Section --}}
-    <section class="hero-section">
-        <div class="container-fluid px-4">
-            <div class="hero-badge anim-up">✨ Transparansi Anggaran Digital</div>
-            <h1 class="hero-title anim-up d-1">
-                Pantau Realisasi <br>
-                <span class="text-gradient-animated">Secara Transparan.</span>
-            </h1>
-            <p class="hero-desc anim-up d-2">
-                Rincian penggunaan anggaran dari tingkat Kegiatan, Sub Kegiatan, hingga Rekening Belanja. Data disajikan secara *real-time* dan akurat.
-            </p>
+{{-- Hero (Judul Saja) --}}
+<section class="hero">
+    <div class="container">
+        <h4 class="rise d1">SPJ Selesai Lebih Cepat,<br><span class="grad">Anggaran Terkendali.</span></h4>
+    </div>
+</section>
+
+{{-- Slider --}}
+<section class="stage rise d4" id="demo">
+    @if(count($slides))
+        <div class="frame" id="frame">
+            <div class="viewport">
+                @foreach($slides as $i => $s)
+                    <div class="slide {{ $i === 0 ? 'on' : '' }}">
+                        <img src="{{ $s['url'] }}" alt="{{ $s['judul'] }}" @if($i > 0) loading="lazy" @endif>
+                    </div>
+                @endforeach
+                <button class="arrow l" id="prev" aria-label="Sebelumnya"><i class="bi bi-chevron-left"></i></button>
+                <button class="arrow r" id="next" aria-label="Berikutnya"><i class="bi bi-chevron-right"></i></button>
+            </div>
+
+            <div class="cap">
+                <div>
+                    <h3 id="capJudul">{{ $slides[0]['judul'] }}</h3>
+                    <p id="capDesk">{{ $slides[0]['deskripsi'] }}</p>
+                </div>
+                <div class="cap-r">
+                    <span class="cnt" id="cnt">1 / {{ count($slides) }}</span>
+                    <div class="dots" id="dots">
+                        @foreach($slides as $i => $s)
+                            <button class="dot {{ $i === 0 ? 'on' : '' }}" aria-label="Slide {{ $i + 1 }}"></button>
+                        @endforeach
+                    </div>
+                    <button class="fsbtn" id="fs" title="Layar penuh"><i class="bi bi-arrows-fullscreen"></i></button>
+                </div>
+            </div>
+            <div class="progress-s" id="prog"></div>
         </div>
-    </section>
+    @else
+        <div class="text-center text-muted py-5"><i class="bi bi-images fs-1 opacity-25 d-block mb-2"></i>Gambar belum tersedia di folder iklan.</div>
+    @endif
+</section>
 
-    {{-- Konten Utama --}}
-    <div class="container-fluid px-4 pb-5">
-        @if($opdTerpilih && $dataDpa)
-            <div class="card-opd anim-up d-3">
-                
-                {{-- Header OPD --}}
-                <div class="card-header-opd">
-                    <div>
-                        <h3 class="opd-name">{{ $opdTerpilih->nama }}</h3>
-                        <div class="mt-1 fw-medium" style="color: #a7f3d0; font-size: 14px;">
-                            <i class="bi bi-calendar3 me-1"></i> DPA {{ $dataDpa['versi']->jenis }} Versi {{ $dataDpa['versi']->nomor_versi }} - Tahun {{ $tahun }}
-                        </div>
-                    </div>
-                    <span class="badge-aktif"><i class="bi bi-shield-check me-1"></i> Data Aktif</span>
-                </div>
-
-                {{-- Ringkasan Pagu --}}
-                <div class="summary-grid">
-                    <div class="summary-item">
-                        <div class="summary-label">Total Pagu</div>
-                        <div class="summary-value">Rp{{ number_format($dataDpa['total_pagu'], 0, ',', '.') }}</div>
-                    </div>
-                    <div class="summary-item">
-                        <div class="summary-label">Realisasi Final</div>
-                        <div class="summary-value text-success">Rp{{ number_format($dataDpa['total_final'], 0, ',', '.') }}</div>
-                    </div>
-                    <div class="summary-item">
-                        <div class="summary-label">Sisa Pagu</div>
-                        <div class="summary-value text-primary">Rp{{ number_format($dataDpa['total_sisa'], 0, ',', '.') }}</div>
-                    </div>
-                </div>
-
-                {{-- Hierarki (Tree) --}}
-                <div class="tree-container">
-                    @foreach($dataDpa['kegiatan'] as $keg)
-                        <div class="tree-item">
-                            {{-- LEVEL 1: KEGIATAN --}}
-                            <div class="tree-header" onclick="toggleTree(this)">
-                                <div class="tree-header-left">
-                                    <i class="bi bi-chevron-right tree-icon"></i>
-                                    <span class="kode-badge">{{ $keg->kode }}</span>
-                                    <span>{{ $keg->uraian }}</span>
-                                </div>
-                            </div>
-                            
-                            <div class="tree-content">
-                                @foreach($keg->subKegiatan as $sub)
-                                    {{-- LEVEL 2: SUB KEGIATAN --}}
-                                    <div class="tree-item">
-                                        <div class="tree-header" onclick="toggleTree(this)">
-                                            <div class="tree-header-left">
-                                                <i class="bi bi-chevron-right tree-icon"></i>
-                                                <span class="kode-badge">{{ $sub->kode }}</span>
-                                                <span>{{ $sub->uraian }}</span>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="tree-content">
-                                            {{-- LEVEL 3: REKENING BELANJA --}}
-                                            @foreach($sub->anggaranRekening as $rek)
-                                                <div class="tree-leaf">
-                                                    <div class="tree-leaf-left">
-                                                        <span class="kode-badge">{{ $rek->rekening->kode }}</span>
-                                                        <span class="fw-bold text-dark">{{ $rek->rekening->nama }}</span>
-                                                    </div>
-
-                                                    <div class="tree-leaf-right">
-                                                        <div class="leaf-stat">
-                                                            <span class="leaf-stat-label">Pagu</span>
-                                                            <span class="leaf-stat-value">Rp{{ number_format($rek->pagu, 0, ',', '.') }}</span>
-                                                        </div>
-                                                        <div class="leaf-stat">
-                                                            <span class="leaf-stat-label">Realisasi</span>
-                                                            <span class="leaf-stat-value val-realisasi">Rp{{ number_format($rek->realisasi_final + $rek->reserved, 0, ',', '.') }}</span>
-                                                        </div>
-                                                        <div class="leaf-stat">
-                                                            <span class="leaf-stat-label">Sisa</span>
-                                                            <span class="leaf-stat-value val-sisa">Rp{{ number_format($rek->sisa, 0, ',', '.') }}</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endforeach
+{{-- Fitur --}}
+<section class="sec container" id="fitur">
+    <div class="sec-h reveal">
+        <span>Fitur Unggulan</span>
+        <h2>Semua Kebutuhan SPJ OPD, Satu Aplikasi</h2>
+        <p>Dirancang mengikuti alur kerja SPJ instansi pemerintah daerah.</p>
+    </div>
+    @php
+        $fitur = [
+            ['bi-cloud-arrow-up','Import DPA Otomatis','Unggah Excel DPA, hierarki program sampai rekening belanja terbentuk otomatis.'],
+            ['bi-speedometer2','Dashboard Real-time','Pagu, realisasi final, SPJ dalam proses, dan sisa anggaran terpantau seketika.'],
+            ['bi-shield-check','Kontrol Sisa Pagu','Belanja dicek terhadap sisa pagu per rekening sehingga tidak ada realisasi melebihi anggaran.'],
+            ['bi-ui-checks-grid','Input SPJ Terpandu','Kategori belanja menentukan dokumen, pejabat, dan penyedia yang wajib diisi.'],
+            ['bi-printer','Cetak Dokumen Otomatis','Nota pesanan, berita acara, BAST, dan kwitansi terisi dari data SPJ.'],
+            ['bi-diagram-3','Verifikasi Berjenjang','Alur pengajuan, verifikasi, dan persetujuan dengan riwayat approval tercatat.'],
+        ];
+    @endphp
+    <div class="row g-4">
+        @foreach($fitur as $i => [$ic,$jd,$ds])
+            <div class="col-md-6 col-lg-4 reveal" style="transition-delay:{{ $i * .07 }}s">
+                <div class="fcard">
+                    <div class="fic"><i class="bi {{ $ic }}"></i></div>
+                    <h5>{{ $jd }}</h5>
+                    <p>{{ $ds }}</p>
                 </div>
             </div>
-        @elseif($opdTerpilih && !$dataDpa)
-            <div class="alert alert-warning text-center shadow-sm border-0 rounded-4 p-5 mx-4 anim-up d-3">
-                <i class="bi bi-exclamation-triangle-fill fs-1 text-warning mb-3 d-block"></i>
-                <h4 class="fw-bold">Data DPA Tidak Ditemukan</h4>
-                <p class="mb-0 fs-5">OPD <strong>{{ $opdTerpilih->nama }}</strong> belum memiliki DPA aktif untuk tahun {{ $tahun }}.</p>
-            </div>
-        @else
-            <div class="text-center text-muted py-5 anim-up d-3">
-                <i class="bi bi-building fs-1 opacity-25 mb-3 d-block"></i>
-                <h5 class="fw-semibold">Data Belum Tersedia.</h5>
-            </div>
-        @endif
+        @endforeach
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Fungsi Buka Tutup Tree
-        function toggleTree(element) {
-            const parentItem = element.closest('.tree-item');
-            parentItem.classList.toggle('open');
-        }
+    <div class="text-center mt-5 reveal">
+        <div class="fw-bold text-secondary mb-3 small text-uppercase" style="letter-spacing:1.5px">Dokumen yang bisa dicetak otomatis</div>
+        <div class="docs">
+            @foreach(['Nota Pesanan','BA Pengadaan','BA Pemeriksaan','BA Penerimaan','BAST','Kwitansi','Daftar Penerima'] as $d)
+                <span class="doc"><i class="bi bi-file-earmark-check-fill"></i>{{ $d }}</span>
+            @endforeach
+        </div>
+    </div>
+</section>
 
-        // Efek Scroll (Navbar mengecil / berubah warna)
-        window.addEventListener('scroll', function() {
-            const navbar = document.querySelector('.navbar-custom');
-            if (window.scrollY > 20) {
-                navbar.style.padding = '8px 32px';
-                navbar.style.boxShadow = '0 10px 30px -10px rgba(0,0,0,0.05)';
-            } else {
-                navbar.style.padding = '16px 32px';
-                navbar.style.boxShadow = 'none';
+{{-- Alur --}}
+<section class="sec container">
+    <div class="sec-h reveal">
+        <span>Cara Kerja</span>
+        <h2>Mulai dalam 4 Langkah</h2>
+    </div>
+    <div class="row g-4">
+        @foreach([['Daftar OPD','Ajukan pendaftaran OPD dan aktifkan paket langganan.'],['Import DPA','Unggah DPA, anggaran per rekening langsung siap dipakai.'],['Buat SPJ','Input belanja, lampirkan pejabat dan penyedia, lalu ajukan.'],['Verifikasi & Cetak','SPJ diverifikasi, dokumen dicetak, realisasi otomatis terupdate.']] as $i => [$jd,$ds])
+            <div class="col-6 col-lg-3 reveal" style="transition-delay:{{ $i * .1 }}s">
+                <div class="step">
+                    <div class="no">{{ $i + 1 }}</div>
+                    <h6>{{ $jd }}</h6>
+                    <p>{{ $ds }}</p>
+                </div>
+            </div>
+        @endforeach
+    </div>
+</section>
+
+{{-- Harga --}}
+@if($pakets->count())
+<section class="sec container" id="harga">
+    <div class="sec-h reveal">
+        <span>Paket Langganan</span>
+        <h2>Pilih Paket yang Sesuai OPD Anda</h2>
+        <p>Harga transparan, tanpa biaya tersembunyi.</p>
+    </div>
+    <div class="row g-4 justify-content-center">
+        @foreach($pakets as $p)
+            @php
+                $bln = (float) $p->harga_bulanan; $thn = (float) $p->harga_tahunan;
+                $rp = fn ($n) => 'Rp' . number_format($n, 0, ',', '.');
+            @endphp
+            <div class="col-md-6 col-lg-4 reveal">
+                <div class="price {{ $p->is_populer ? 'pop' : '' }}">
+                    @if($p->is_populer)<span class="pop-tag">⭐ PALING POPULER</span>@endif
+                    <h4>{{ $p->nama }}</h4>
+                    <div class="amt mt-2">
+                        @if($bln > 0)
+                            {{ $rp($bln) }} <small>/ bulan</small>
+                        @elseif($thn > 0)
+                            {{ $rp($thn) }} <small>/ tahun</small>
+                        @else
+                            Gratis
+                        @endif
+                    </div>
+                    @if($bln > 0 && $thn > 0)
+                        <div class="small text-success fw-bold mb-2">atau {{ $rp($thn) }} / tahun</div>
+                    @endif
+                    <ul>
+                        @foreach((array) $p->fitur as $f)
+                            <li><i class="bi bi-check-circle-fill"></i><span>{{ $f }}</span></li>
+                        @endforeach
+                    </ul>
+                    <a href="{{ route('register') }}" class="{{ $p->is_populer ? 'btn-main' : 'btn-ghost' }} w-100 justify-content-center">Pilih Paket Ini</a>
+                </div>
+            </div>
+        @endforeach
+    </div>
+</section>
+@endif
+
+{{-- CTA --}}
+<section class="container px-3">
+    <div class="cta reveal">
+        <h2>Siap Mempercepat SPJ OPD Anda?</h2>
+        <p class="opacity-75 mb-4">Daftarkan OPD Anda sekarang dan rasakan SPJ yang rapi, cepat, dan terkendali.</p>
+        <div class="d-flex flex-wrap gap-3 justify-content-center">
+            <a href="{{ route('register') }}" class="btn-w"><i class="bi bi-rocket-takeoff"></i> Daftar OPD Baru</a>
+            <a href="{{ route('login') }}" class="btn-w" style="background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)"><i class="bi bi-box-arrow-in-right"></i> Sudah Punya Akun</a>
+        </div>
+    </div>
+</section>
+
+<footer>&copy; {{ date('Y') }} e-SPJ Digital &middot; Aplikasi SPJ untuk OPD</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Navbar
+    addEventListener('scroll', () => {
+        const n = document.getElementById('nav');
+        n.style.padding = scrollY > 20 ? '8px 32px' : '14px 32px';
+        n.style.boxShadow = scrollY > 20 ? '0 10px 30px -10px rgba(0,0,0,.5)' : 'none';
+        n.style.background = scrollY > 20 ? 'rgba(2,6,23,.9)' : 'rgba(2,6,23,.5)';
+    });
+
+    // Slider otomatis
+    (() => {
+        const data = @json($slides);
+        const slides = document.querySelectorAll('.slide');
+        if (slides.length < 1) return;
+
+        const dots  = document.querySelectorAll('.dot');
+        const judul = document.getElementById('capJudul');
+        const desk  = document.getElementById('capDesk');
+        const cnt   = document.getElementById('cnt');
+        const prog  = document.getElementById('prog');
+        const frame = document.getElementById('frame');
+        const fs    = document.getElementById('fs');
+        const DUR = 5000;
+        let i = 0, timer = null, paused = false;
+
+        function tampil(n) {
+            slides[i].classList.remove('on'); dots[i].classList.remove('on');
+            i = (n + slides.length) % slides.length;
+            slides[i].classList.add('on'); dots[i].classList.add('on');
+            judul.textContent = data[i].judul;
+            desk.textContent  = data[i].deskripsi;
+            cnt.textContent   = (i + 1) + ' / ' + slides.length;
+            mulai();
+        }
+        function mulai() {
+            clearTimeout(timer);
+            prog.classList.remove('run'); void prog.offsetWidth;
+            if (paused || slides.length < 2) return;
+            prog.style.setProperty('--dur', DUR + 'ms');
+            prog.classList.add('run');
+            timer = setTimeout(() => tampil(i + 1), DUR);
+        }
+        function jeda(v) { paused = v; if (v) { clearTimeout(timer); prog.classList.remove('run'); } else mulai(); }
+
+        document.getElementById('next').onclick = () => tampil(i + 1);
+        document.getElementById('prev').onclick = () => tampil(i - 1);
+        dots.forEach((d, n) => d.onclick = () => tampil(n));
+
+        frame.addEventListener('mouseenter', () => jeda(true));
+        frame.addEventListener('mouseleave', () => jeda(false));
+        frame.addEventListener('touchstart', () => jeda(true), { passive: true });
+        frame.addEventListener('touchend', () => setTimeout(() => jeda(false), 3000));
+        document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') tampil(i + 1); if (e.key === 'ArrowLeft') tampil(i - 1); });
+        document.addEventListener('visibilitychange', () => jeda(document.hidden));
+
+        // Tombol layar penuh
+        fs.onclick = () => {
+            if (document.fullscreenElement) document.exitFullscreen();
+            else (frame.requestFullscreen || frame.webkitRequestFullscreen).call(frame);
+        };
+        document.addEventListener('fullscreenchange', () => {
+            fs.innerHTML = document.fullscreenElement
+                ? '<i class="bi bi-fullscreen-exit"></i>'
+                : '<i class="bi bi-arrows-fullscreen"></i>';
+        });
+
+        mulai();
+    })();
+
+    // Animasi Reveal saat scroll
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('in');
+                observer.unobserve(entry.target);
             }
         });
-    </script>
+    }, { threshold: 0.1 });
+    reveals.forEach(r => observer.observe(r));
+
+    // === LATAR BELAKANG ANIMASI JARINGAN (NETWORK CANVAS) ===
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    let particles = [];
+    
+    // Pengaturan Animasi
+    const particleCount = 80; // Jumlah titik (sesuaikan dengan performa)
+    const maxDistance = 180;  // Jarak maksimal antar titik untuk ditarik garis
+    const speed = 1.5;        // Kecepatan gerak titik
+
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * width;
+            this.y = Math.random() * height;
+            this.vx = (Math.random() - 0.5) * speed;
+            this.vy = (Math.random() - 0.5) * speed;
+            this.radius = Math.random() * 2 + 1;
+        }
+        update() {
+            this.x += this.vx;
+            this.y += this.vy;
+            // Pantulan jika menyentuh ujung layar
+            if (this.x < 0 || this.x > width) this.vx *= -1;
+            if (this.y < 0 || this.y > height) this.vy *= -1;
+        }
+        draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.6)'; // Warna hijau emerald
+            ctx.fill();
+        }
+    }
+
+    // Inisialisasi partikel
+    for (let i = 0; i < particleCount; i++) {
+        particles.push(new Particle());
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, width, height); // Bersihkan canvas
+        
+        particles.forEach(p => {
+            p.update();
+            p.draw();
+        });
+
+        // Gambar garis penghubung
+        for (let i = 0; i < particles.length; i++) {
+            for (let j = i + 1; j < particles.length; j++) {
+                const dx = particles[i].x - particles[j].x;
+                const dy = particles[i].y - particles[j].y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < maxDistance) {
+                    ctx.beginPath();
+                    ctx.moveTo(particles[i].x, particles[i].y);
+                    ctx.lineTo(particles[j].x, particles[j].y);
+                    // Opacity garis memudar seiring jarak
+                    const opacity = 1 - (dist / maxDistance);
+                    ctx.strokeStyle = `rgba(16, 185, 129, ${opacity * 0.4})`;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+    animate();
+</script>
 </body>
 </html>
